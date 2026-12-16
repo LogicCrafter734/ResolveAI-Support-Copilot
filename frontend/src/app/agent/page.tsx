@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
   Inbox,
   CheckCircle2,
-  AlertTriangle,
   User,
   Sparkles,
   Send,
@@ -13,8 +12,12 @@ import {
   ArrowRight,
   ShieldAlert,
   Zap,
-  MessageSquare
+  MessageSquare,
 } from 'lucide-react';
+
+const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'
+).replace(/\/+$/, '');
 
 interface ResolutionLog {
   id: string;
@@ -44,19 +47,32 @@ export default function AgentConsolePage() {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [resolutionNotice, setResolutionNotice] = useState<string | null>(null);
 
-  const fetchQueue = async () => {
+  const selectTicket = useCallback((ticket: Ticket) => {
+    setSelectedTicket(ticket);
+    setResolutionNotice(null);
+    const initialDraft = ticket.resolution_log?.draft_text || '';
+    setDraftReply(initialDraft);
+  }, []);
+
+  const fetchQueue = useCallback(async () => {
     setLoadingQueue(true);
     try {
-      const res = await fetch('http://127.0.0.1:8000/api/agent/tickets/');
+      const res = await fetch(`${API_BASE_URL}/api/agent/tickets/`);
       if (!res.ok) throw new Error('Failed to fetch tickets');
       const data = await res.json();
-      setTickets(data.tickets || []);
+      const fetchedTickets: Ticket[] = data.tickets || [];
+      setTickets(fetchedTickets);
 
-      // Retain or set selected ticket
-      if (data.tickets && data.tickets.length > 0) {
-        if (!selectedTicket || !data.tickets.some((t: Ticket) => t.id === selectedTicket.id)) {
-          selectTicket(data.tickets[0]);
-        }
+      if (fetchedTickets.length > 0) {
+        setSelectedTicket((prev) => {
+          if (!prev || !fetchedTickets.some((t) => t.id === prev.id)) {
+            const first = fetchedTickets[0];
+            setResolutionNotice(null);
+            setDraftReply(first.resolution_log?.draft_text || '');
+            return first;
+          }
+          return prev;
+        });
       } else {
         setSelectedTicket(null);
         setDraftReply('');
@@ -66,18 +82,11 @@ export default function AgentConsolePage() {
     } finally {
       setLoadingQueue(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchQueue();
-  }, []);
-
-  const selectTicket = (ticket: Ticket) => {
-    setSelectedTicket(ticket);
-    setResolutionNotice(null);
-    const initialDraft = ticket.resolution_log?.draft_text || '';
-    setDraftReply(initialDraft);
-  };
+  }, [fetchQueue]);
 
   const handleApproveAndResolve = async () => {
     if (!selectedTicket || !draftReply.trim() || submitting) return;
@@ -87,7 +96,7 @@ export default function AgentConsolePage() {
 
     try {
       const res = await fetch(
-        `http://127.0.0.1:8000/api/agent/tickets/${selectedTicket.id}/resolve/`,
+        `${API_BASE_URL}/api/agent/tickets/${selectedTicket.id}/resolve/`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -99,7 +108,7 @@ export default function AgentConsolePage() {
       );
 
       if (!res.ok) {
-        const errData = await res.json();
+        const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || 'Failed to resolve ticket');
       }
 
@@ -110,11 +119,11 @@ export default function AgentConsolePage() {
         })`
       );
 
-      // Refresh tickets to remove the resolved one
       await fetchQueue();
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
       console.error('Resolution failed:', err);
-      alert(`Resolution failed: ${err.message}`);
+      alert(`Resolution failed: ${message}`);
     } finally {
       setSubmitting(false);
     }
