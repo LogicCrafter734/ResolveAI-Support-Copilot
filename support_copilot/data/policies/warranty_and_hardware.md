@@ -1,0 +1,7 @@
+Standard 1-Year Limited Hardware Warranty: All branded electronic devices and hardware accessories include a 1-year limited manufacturer warranty starting from the original delivery date. This warranty covers defects in materials, internal components, battery failure below 70% health, and manufacturing workmanship under normal consumer use.
+
+Warranty Exclusions and Accidental Damage: The standard 1-year limited warranty does not cover cosmetic wear and tear (scratches, dents), liquid or water spills, cracked screens from drops, power surge damage, unauthorized third-party repairs, or use with non-certified chargers. Accidental damage is only covered if the customer purchased an Extended Protection Plan at checkout.
+
+Warranty Claim and RMA Replacement Process: To file a warranty claim, customers must provide their original order ID, device serial number, and a brief description or video of the hardware fault. Once approved, an RMA (Return Merchandise Authorization) number is issued within 24 hours. Verified defective units are repaired or replaced with an equivalent unit within 7 to 10 business days.
+
+Firmware Updates and Basic Troubleshooting: Before initiating a hardware return for connectivity, charging, or audio issues, customers are advised to perform a hard device reset, test with an alternate certified cable, and install the latest firmware update via our companion app. Over 60% of reported hardware glitches are resolved through firmware updates without requiring physical replacement.

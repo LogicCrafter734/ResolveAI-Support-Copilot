@@ -1,0 +1,7 @@
+Password Reset and Link Expiration Policy: Customers who forget their password can request a reset link from the login page or via Account Settings > Security. For account protection, password reset links are single-use and expire strictly after 15 minutes. If a link expires, a new reset request must be submitted.
+
+Two-Factor Authentication (2FA) and Account Lockouts: We strongly recommend enabling Two-Factor Authentication (2FA) via an authenticator app or SMS/email verification. After 5 consecutive failed login attempts, an account is temporarily locked for 30 minutes to prevent unauthorized brute-force access. Locked accounts unlock automatically after 30 minutes or upon identity verification.
+
+Data Privacy and PII Sanitization Standards: Customer personal data is processed strictly in accordance with GDPR, CCPA, and India DPDP privacy regulations. Personal Identifiable Information (PII) such as phone numbers, email addresses, government IDs, and payment identifiers are automatically masked before reaching AI support tools, and we never sell customer data to third parties.
+
+Right to Data Export and Account Deletion: Customers may request a full machine-readable export of their personal data or permanent deletion of their account under Account Settings > Privacy & Data. Account deletion requests undergo a 7-day cooling-off period in case the user changes their mind, after which all personal records are permanently anonymized except tax invoices required by law.

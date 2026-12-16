@@ -1,0 +1,9 @@
+Standard 30-Day Return Window: Customers may return most physical items within 30 calendar days of the confirmed delivery date for a full refund or exchange. To qualify for a standard return, the item must be unused, unwashed, in its original condition, and accompanied by all original manufacturer packaging, tags, manuals, and accessories.
+
+Non-Returnable and Final Sale Items: Certain categories cannot be returned once opened or delivered for hygiene, licensing, or customization reasons. Non-returnable items include downloadable software, digital license keys, gift cards, personalized or custom-engraved products, perishable goods, and opened personal care or audio in-ear accessories unless they arrive defective.
+
+Refund Processing Timelines: Once a returned package arrives at our fulfillment center, quality inspection takes 1 to 2 business days. Approved refunds are automatically issued back to the original payment method within 5 to 7 business days. Bank or credit card statement posting times may add 2 to 3 additional business days depending on the issuing bank.
+
+Damaged, Defective, or Wrong Items Received: If an order arrives damaged in transit, defective out of the box, or contains the wrong SKU, customers must report the issue within 7 calendar days of delivery with clear photos of the item and outer shipping box. We provide a prepaid return shipping label and dispatch a free replacement or issue a 100% refund with zero return shipping deductions.
+
+Return Shipping Fees and Restocking Rules: Return shipping is free for defective items, wrong shipments, or orders covered by our Gold Membership. For standard discretionary returns (such as wrong size ordered or change of mind), a flat return label fee of $6.99 (or ₹199) is deducted from the refund amount. Opened electronics missing original accessories incur a 15% restocking fee.

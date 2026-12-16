@@ -1,0 +1,5 @@
+Gold Membership Benefits and Perks: Gold Members receive unlimited free standard shipping with no minimum order value, free return shipping labels on all eligible returns, early 24-hour access to seasonal sales, and priority queue routing for customer support inquiries.
+
+Student and Academic Discount Program: Verified university students and faculty members qualify for a 20% discount on eligible orders and annual software plans. Applicants must verify their active institutional (.edu or .ac.in) email address through our Student Verification Portal to receive a single-use personal promo code valid for 12 months.
+
+Referral Program Rewards: Existing customers can share their unique referral link from the Rewards Dashboard. When a referred friend completes their first qualifying order of $40 (or ₹800) or more and keeps it past the 30-day return window, both the referrer and the friend receive $10 (or ₹250) in store credit.

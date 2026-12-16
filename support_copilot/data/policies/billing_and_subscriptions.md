@@ -1,0 +1,9 @@
+Accepted Payment Methods and Billing Security: We accept all major credit and debit cards (Visa, Mastercard, American Express, RuPay), UPI, net banking, Apple Pay, Google Pay, and PayPal. All transactions are encrypted via TLS 1.3 and processed through PCI-DSS Level 1 compliant payment gateways; we never store raw card numbers or CVV codes on our servers.
+
+Subscription Billing Cycles and Auto-Renewal: Monthly and annual membership plans automatically renew at the end of each billing cycle using the saved default payment method. Customers receive an automated email reminder 3 days prior to annual renewals. Invoices and GST/VAT tax receipts are downloadable anytime under Account Settings > Billing History.
+
+Subscription Cancellation and Proration Policy: Customers can cancel their subscription at any time from Account Settings > Subscriptions with no cancellation fees. When canceled mid-cycle, the subscription remains active until the end of the current paid billing period, after which auto-renewal stops. We do not issue partial or prorated refunds for unused days in an active billing cycle.
+
+Failed Payments and Account Grace Period: If a recurring subscription payment fails due to an expired card or insufficient funds, our billing system automatically retries the charge up to 3 times over a 7-day grace period. During these 7 days, membership benefits remain active. If payment is still unsuccessful after Day 7, the account downgrades automatically to the free tier.
+
+Promo Codes, Gift Cards, and Price Adjustments: Only one promotional discount code may be applied per order, and promo codes cannot be retroactively applied after checkout is completed. However, if an item purchased at full price goes on official site-wide sale within 7 calendar days of purchase, customers may request a one-time price adjustment credit for the difference.

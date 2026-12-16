@@ -1,0 +1,9 @@
+Domestic Shipping Tiers and Delivery Estimates: We offer three domestic shipping options at checkout. Standard Ground Shipping takes 3 to 5 business days and is free on orders over $50 (or ₹999). Express 2-Day Shipping delivers within 2 business days for a flat fee of $12.99 (or ₹299). Priority Next-Day Air delivers within 24 hours for orders placed before 2:00 PM local time.
+
+Order Processing and Dispatch Cutoff Times: All in-stock orders placed Monday through Friday before 2:00 PM local time are processed and handed over to the carrier the same business day. Orders placed after 2:00 PM, on weekends, or on public holidays are dispatched on the next business day.
+
+Order Tracking and Delivery Delays: A tracking number and live carrier link are emailed automatically as soon as the shipping label is scanned by the courier. Tracking updates may take up to 12 hours to appear after dispatch. If a package shows no movement for more than 4 business days past its estimated delivery date, support can initiate a carrier trace or issue a replacement.
+
+Address Changes and Order Cancellation Window: Customers can modify their shipping address or cancel an unshipped order within 60 minutes of placing it directly from the My Orders dashboard. Once an order enters the "Packed" or "Shipped" stage, the shipping address cannot be altered and the package must go through the standard return process after delivery.
+
+International Shipping and Customs Duties: International orders ship via DHL Express or FedEx International and typically arrive within 6 to 10 business days. Unless explicitly marked as Delivered Duty Paid (DDP) at checkout, international customers are responsible for any local import taxes, VAT, or customs clearance duties levied by their destination country.
