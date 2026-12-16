@@ -30,6 +30,10 @@ import {
   Terminal,
 } from 'lucide-react';
 
+const API_BASE_URL = (
+  process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000'
+).replace(/\/+$/, '');
+
 interface SpeechRecognitionEventResult {
   transcript: string;
 }
@@ -801,7 +805,7 @@ export default function CustomerSupportPage() {
       : '';
 
     try {
-      const response = await fetch('http://127.0.0.1:8000/api/tickets/create/', {
+      const response = await fetch(`${API_BASE_URL}/api/tickets/create/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
