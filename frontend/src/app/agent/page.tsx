@@ -13,6 +13,8 @@ import {
   ShieldAlert,
   Zap,
   MessageSquare,
+  Lock,
+  LogOut,
 } from 'lucide-react';
 
 const API_BASE_URL = (
@@ -40,25 +42,89 @@ interface Ticket {
 }
 
 export default function AgentConsolePage() {
+  const [token, setToken] = useState<string | null>(null);
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [loggingIn, setLoggingIn] = useState(false);
+
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [draftReply, setDraftReply] = useState<string>('');
-  const [loadingQueue, setLoadingQueue] = useState<boolean>(true);
+  const [loadingQueue, setLoadingQueue] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [resolutionNotice, setResolutionNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    const saved = window.sessionStorage.getItem('agent_access_token');
+    if (saved) setToken(saved);
+  }, []);
+
+  const handleLogout = useCallback(() => {
+    window.sessionStorage.removeItem('agent_access_token');
+    window.sessionStorage.removeItem('agent_refresh_token');
+    setToken(null);
+    setTickets([]);
+    setSelectedTicket(null);
+    setDraftReply('');
+  }, []);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setLoggingIn(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/token/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+
+      if (res.status === 429) {
+        throw new Error('Too many login attempts. Please wait a minute.');
+      }
+      if (!res.ok) {
+        throw new Error('Invalid username or password.');
+      }
+
+      const data = await res.json();
+      window.sessionStorage.setItem('agent_access_token', data.access);
+      if (data.refresh) {
+        window.sessionStorage.setItem('agent_refresh_token', data.refresh);
+      }
+      setToken(data.access);
+      setPassword('');
+    } catch (err: unknown) {
+      setAuthError(err instanceof Error ? err.message : 'Login failed.');
+    } finally {
+      setLoggingIn(false);
+    }
+  };
 
   const selectTicket = useCallback((ticket: Ticket) => {
     setSelectedTicket(ticket);
     setResolutionNotice(null);
-    const initialDraft = ticket.resolution_log?.draft_text || '';
-    setDraftReply(initialDraft);
+    setDraftReply(ticket.resolution_log?.draft_text || '');
   }, []);
 
   const fetchQueue = useCallback(async () => {
+    if (!token) return;
     setLoadingQueue(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/agent/tickets/`);
+      const res = await fetch(`${API_BASE_URL}/api/agent/tickets/`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (res.status === 401 || res.status === 403) {
+        setAuthError('Session expired or missing Agent role.');
+        handleLogout();
+        return;
+      }
+      if (res.status === 429) {
+        throw new Error('Rate limit exceeded. Try again shortly.');
+      }
       if (!res.ok) throw new Error('Failed to fetch tickets');
+
       const data = await res.json();
       const fetchedTickets: Ticket[] = data.tickets || [];
       setTickets(fetchedTickets);
@@ -82,14 +148,14 @@ export default function AgentConsolePage() {
     } finally {
       setLoadingQueue(false);
     }
-  }, []);
+  }, [token, handleLogout]);
 
   useEffect(() => {
-    fetchQueue();
-  }, [fetchQueue]);
+    if (token) fetchQueue();
+  }, [token, fetchQueue]);
 
   const handleApproveAndResolve = async () => {
-    if (!selectedTicket || !draftReply.trim() || submitting) return;
+    if (!token || !selectedTicket || !draftReply.trim() || submitting) return;
 
     setSubmitting(true);
     setResolutionNotice(null);
@@ -99,14 +165,24 @@ export default function AgentConsolePage() {
         `${API_BASE_URL}/api/agent/tickets/${selectedTicket.id}/resolve/`,
         {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
           body: JSON.stringify({
-            agent_id: 'agent_kanchan',
             final_text: draftReply.trim(),
           }),
         }
       );
 
+      if (res.status === 401 || res.status === 403) {
+        setAuthError('Session expired or missing Agent role.');
+        handleLogout();
+        return;
+      }
+      if (res.status === 429) {
+        throw new Error('Rate limit exceeded. Please wait before resolving more tickets.');
+      }
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || 'Failed to resolve ticket');
@@ -129,9 +205,74 @@ export default function AgentConsolePage() {
     }
   };
 
+  if (!token) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-100 px-4 font-sans text-slate-800">
+        <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-8 shadow-lg">
+          <div className="mb-6 flex flex-col items-center text-center">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-white shadow">
+              <Lock className="h-6 w-6" />
+            </div>
+            <h1 className="text-lg font-bold text-slate-900">Agent Sign In</h1>
+            <p className="mt-1 text-xs text-slate-500">
+              Restricted to authorized Support Agents & Admins
+            </p>
+          </div>
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Username
+              </label>
+              <input
+                type="text"
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Password
+              </label>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100"
+              />
+            </div>
+
+            {authError && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
+                {authError}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={loggingIn}
+              className="w-full rounded-lg bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow hover:bg-indigo-700 disabled:bg-slate-300 transition"
+            >
+              {loggingIn ? 'Signing in...' : 'Sign In to Workbench'}
+            </button>
+          </form>
+
+          <div className="mt-6 text-center">
+            <Link href="/" className="text-xs font-medium text-blue-600 hover:underline">
+              Back to Customer Chat
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-screen flex-col bg-slate-100 text-slate-800 font-sans">
-      {/* Top Navigation */}
       <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-6 shadow-sm">
         <div className="flex items-center space-x-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-white shadow">
@@ -156,6 +297,13 @@ export default function AgentConsolePage() {
             <RefreshCw className={`h-3.5 w-3.5 ${loadingQueue ? 'animate-spin' : ''}`} />
             <span>Sync Queue</span>
           </button>
+          <button
+            onClick={handleLogout}
+            className="flex items-center space-x-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-50 transition"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            <span>Sign Out</span>
+          </button>
           <Link
             href="/"
             className="flex items-center space-x-1 text-xs font-semibold text-blue-600 hover:text-blue-700"
@@ -166,9 +314,7 @@ export default function AgentConsolePage() {
         </div>
       </header>
 
-      {/* Main Split-Screen Workspace */}
       <div className="flex flex-1 overflow-hidden">
-        {/* Left Column: Queue */}
         <section className="flex w-96 flex-col border-r border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 bg-slate-50">
             <div className="flex items-center space-x-2">
@@ -233,11 +379,9 @@ export default function AgentConsolePage() {
           </div>
         </section>
 
-        {/* Right Panel: Inspection & Copilot Synthesis */}
         <section className="flex flex-1 flex-col overflow-y-auto bg-slate-50 p-6">
           {selectedTicket ? (
             <div className="mx-auto flex w-full max-w-4xl flex-col space-y-5">
-              {/* Telemetry Header */}
               <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                 <div>
                   <div className="flex items-center space-x-2">
@@ -261,9 +405,7 @@ export default function AgentConsolePage() {
                 </div>
               </div>
 
-              {/* Inquiry Inspection Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Raw Input */}
                 <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                   <div className="flex items-center space-x-1.5 text-xs font-bold text-slate-700 mb-2">
                     <User className="h-3.5 w-3.5 text-slate-400" />
@@ -274,7 +416,6 @@ export default function AgentConsolePage() {
                   </p>
                 </div>
 
-                {/* Sanitized PII Version */}
                 <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                   <div className="flex items-center space-x-1.5 text-xs font-bold text-slate-700 mb-2">
                     <ShieldAlert className="h-3.5 w-3.5 text-emerald-600" />
@@ -286,7 +427,6 @@ export default function AgentConsolePage() {
                 </div>
               </div>
 
-              {/* AI Draft Suggestion & Editor */}
               <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center space-x-2">
@@ -308,7 +448,6 @@ export default function AgentConsolePage() {
                   className="w-full rounded-lg border border-slate-300 p-3 text-xs text-slate-800 leading-relaxed focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100 transition"
                 />
 
-                {/* Action Bar */}
                 <div className="mt-4 flex items-center justify-between pt-3 border-t border-slate-100">
                   <div className="text-xs text-slate-500">
                     {resolutionNotice && (
