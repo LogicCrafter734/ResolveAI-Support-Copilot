@@ -10,3 +10,4 @@ chromadb>=0.6
 onnxruntime>=1.19
 tokenizers>=0.20,<1.0.0
 spacy>=3.8,<3.9
+djangorestframework-simplejwt>=5.5.1
