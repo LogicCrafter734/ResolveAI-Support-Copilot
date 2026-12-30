@@ -1,5 +1,6 @@
 import os
 import time
+from dotenv import load_dotenv
 from groq import Groq
 from django.utils import timezone
 from rest_framework import status
@@ -12,11 +13,22 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from .models import Ticket, ResolutionLog
 from .permissions import IsSupportAgent
 from .multilingual_utils import sanitize_pii_multilingual, normalize_for_rag
-
-# Updated import path pointing to support_copilot/ml_engine/vector_store.py
 from tickets.ml_engine.vector_store import get_vector_store
 
-groq_client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+load_dotenv()
+
+_groq_client = None
+
+
+def get_groq_client():
+    global _groq_client
+    if _groq_client is None:
+        api_key = (os.getenv("GROQ_API_KEY") or "").strip()
+        if not api_key:
+            raise ValueError("GROQ_API_KEY is missing. Set it in your .env file or environment.")
+        _groq_client = Groq(api_key=api_key)
+    return _groq_client
+
 
 CONFIDENCE_THRESHOLD = 0.80
 
@@ -35,13 +47,14 @@ def _distance_to_confidence(distance: float) -> float:
 
 def _generate_support_reply(sanitized_user_text: str, context_docs: list[str]) -> str:
     """
-    Generates a policy-grounded reply using Groq Llama.
+    Generates a policy-grounded reply using Groq.
     Replies in the exact same language (English, Hindi, or Hinglish) as the customer.
     """
     context_block = "\n\n---\n\n".join(context_docs) if context_docs else "No matching policy found."
+    model_name = os.getenv("GROQ_MODEL", "qwen/qwen3.8-27b").strip()
 
-    completion = groq_client.chat.completions.create(
-        model="llama-3.1-8b-instant",
+    completion = get_groq_client().chat.completions.create(
+        model=model_name,
         temperature=0.2,
         messages=[
             {
@@ -68,7 +81,7 @@ def _generate_support_reply(sanitized_user_text: str, context_docs: list[str]) -
 
 
 # ------------------------------------------------------------------
-# 1. Public Customer Endpoint (PII Redaction + Multilingual RAG)
+# 1. Public Customer Endpoint (Local PII Redaction + Multilingual RAG)
 # ------------------------------------------------------------------
 @api_view(["POST"])
 @permission_classes([AllowAny])
@@ -83,18 +96,16 @@ def create_ticket(request):
             status=status.HTTP_400_BAD_REQUEST,
         )
 
-    # 1. Redact PII across English, Hindi (Devanagari), and Hinglish
+    # 1. 100% local PII redaction BEFORE anything is sent to Groq
     sanitized_text = sanitize_pii_multilingual(raw_text)
 
-    # 2. Normalize Hindi/Hinglish to English for ChromaDB retrieval (all-MiniLM-L6-v2)
-    rag_query_text = normalize_for_rag(sanitized_text, groq_client)
+    # 2. Translate sanitized Hindi/Hinglish to English for ChromaDB retrieval
+    rag_query_text = normalize_for_rag(sanitized_text, get_groq_client())
 
     # 3. Query both Policy & Episodic collections in ChromaDB
-    policy_coll = get_policy_collection()
-    episodic_coll = get_episodic_collection()
-
-    policy_res = policy_coll.query(query_texts=[rag_query_text], n_results=3)
-    episodic_res = episodic_coll.query(query_texts=[rag_query_text], n_results=2)
+    store = get_vector_store()
+    policy_res = store.get_policies_collection().query(query_texts=[rag_query_text], n_results=3)
+    episodic_res = store.get_episodic_collection().query(query_texts=[rag_query_text], n_results=2)
 
     policy_docs = (policy_res.get("documents") or [[]])[0]
     policy_dists = (policy_res.get("distances") or [[]])[0]
@@ -111,14 +122,11 @@ def create_ticket(request):
         context_docs.extend(episodic_docs)
     context_docs.extend(policy_docs)
 
-    # 4. Generate grounded reply/draft in the customer's original language
+    # 4. Generate grounded reply/draft using only sanitized_text
     reply_text = _generate_support_reply(sanitized_text, context_docs)
 
     # 5. Confidence gating (< 80% routes to human-in-the-loop agent workbench)
-    if confidence_score >= CONFIDENCE_THRESHOLD:
-        ticket_status = "AUTO_RESOLVED"
-    else:
-        ticket_status = "PENDING_AGENT"
+    ticket_status = "AUTO_RESOLVED" if confidence_score >= CONFIDENCE_THRESHOLD else "PENDING_AGENT"
 
     ticket = Ticket.objects.create(
         customer_id=customer_id,
@@ -218,7 +226,6 @@ def resolve_ticket(request, ticket_id):
             status=status.HTTP_404_NOT_FOUND,
         )
 
-    # Derive agent identity from verified JWT instead of trusting client input
     agent_id = request.user.username
 
     start_time = time.perf_counter()
@@ -234,10 +241,9 @@ def resolve_ticket(request, ticket_id):
     ticket.status = "RESOLVED_BY_AGENT"
     ticket.save(update_fields=["status", "updated_at"])
 
-    # Index the sanitized, English-normalized query + verified answer into episodic memory
-    normalized_query = normalize_for_rag(ticket.sanitized_text, groq_client)
-    episodic_coll = get_episodic_collection()
-    episodic_coll.upsert(
+    normalized_query = normalize_for_rag(ticket.sanitized_text, get_groq_client())
+    store = get_vector_store()
+    store.get_episodic_collection().upsert(
         ids=[f"ticket_{ticket.id}"],
         documents=[f"Customer Question: {normalized_query}\nVerified Answer: {final_text}"],
         metadatas=[{"ticket_id": str(ticket.id), "agent_id": agent_id}],
